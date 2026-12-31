@@ -99,14 +99,11 @@ button {
 </main>
 
 <audio id="bgMusic" src="audio/iris.mp3" preload="auto" loop></audio>
+
 <script>
 const $ = i => document.getElementById(i);
 const cv = $('c');
 const c = cv.getContext('2d');
-const bgMusic = $('bgMusic');
-bgMusic.volume = 0.35;
-
-let musicStarted = false;
 
 // Música de fundo
 const bgMusic = $('bgMusic');
