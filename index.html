@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>De Blumenau pra frente</title>
+<meta name="claude:search" content="Jogo romântico em capítulos que conta a história de um casal, alternando entre os dois personagens. A pessoa toca no mapa para andar, coleta itens e responde escolhas. Visual colorido e ilustrado.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c2306b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Nossa História">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap');
+:root{box-sizing:border-box;color-scheme:light dark;--bg:#fbeef3;--ink:#33213f;--box:#fff;--hi:#c2306b;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1e1530;--ink:#fbeefa;--box:#32254a;--hi:#ff7fb0}}
+:root[data-theme=dark]{--bg:#1e1530;--ink:#fbeefa;--box:#32254a;--hi:#ff7fb0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.45 'Baloo 2',sans-serif}
+main{max-width:430px;margin:auto;padding:10px}
+h1{font-size:18px;margin:0 0 6px}
+canvas{width:100%;border-radius:20px;display:block;touch-action:none}
+#txt{background:var(--box);border-radius:16px;padding:12px 14px;min-height:76px;margin:8px 0}
+#op{display:grid;gap:8px}
+button{font:700 17px 'Baloo 2',sans-serif;background:var(--hi);color:var(--box);border:0;border-radius:14px;padding:10px}
+</style></head><body><main><div style="font-weight:700;font-size:22px;color:var(--hi);text-align:center">Nossa história: Rodrigo e Mirella</div><h1 id="tit"></h1>
+<canvas id="c" width="640" height="640" aria-label="Cenário: toque para andar"></canvas>
+<div id="txt" aria-live="polite"></div><div id="op"></div></main>
+<script>
+const $=i=>document.getElementById(i),cv=$('c'),c=cv.getContext('2d');
+let n=0,p,alvo,itens=[],andando=false,aoChegar,t=0;
+const R='ele',M='ela';
+// q: quem joga; ceu/chao: cores; itens: o que coletar
+const caps=[
+{q:R,nome:'Blumenau, abril',ceu:'#86c5ee',chao:'#b7a38c',deco:'🏟️',itens:['🏋️‍♀️'],antes:['Abril de 2026. Blumenau, Santa Catarina: Campeonato Brasileiro Júnior de Powerlifting.','Você é o Rodrigo, treinador. Saiu de Guarulhos e viajou para o campeonato.','Hoje você não está trabalhando: veio ao ginásio para acompanhar atletas do seu time.','Na plataforma, a categoria feminina até 52 kg. Agachamento, supino, terra...','Você acompanha as atletas, até que uma delas prende a sua atenção. Chegue mais perto.'],quiz:['O que ela gritou?',['BORA, TERRA!','TE AMO, CEARÁ!','CADÊ O CAFÉ?'],1],depois:['Que personalidade. E que linda. O telão anuncia o nome: Mirella Marques.','Você pega o celular, abre o Instagram e pesquisa o nome dela.','Achou! Olha o perfil e toca em Seguir.','Pouco depois, a notificação: ela seguiu você de volta.','Nos dias seguintes, no ginásio, você a vê de novo e fica observando.','Ela percebe que está sendo olhada. Olhares daqui, olhares de lá... e nenhuma palavra.','O Brasileiro Júnior acaba. Você volta para Guarulhos, ela para o Ceará, sem terem conversado.']},
+{q:M,nome:'O story, fim de julho',ceu:'#9fd4f5',chao:'#7cc47f',deco:'🏠',itens:['📱'],antes:['Passam-se cerca de três meses. Vocês se seguem, mas ainda nunca se falaram.','Fim de julho. Agora você é a Mirella. Pegue o celular: ele postou um story.'],quiz:['É o histórico de busca do Spotify dele, tocando Rosa de Saron.',['Reagir ao story','Passar direto'],0],depois:['Você reage, e começa a primeira conversa de vocês.','Você: "Esse álbum do Rosa é incrível."','Rodrigo: "Sim. Na era pós-Guilherme de Sá, para mim, esse ainda é o melhor."','O dia inteiro falando de Rosa de Saron, Guilherme de Sá e música.','Ele recomenda um show, e você fica de assistir.','A conversa para. São 4 dias de silêncio...']},
+{q:M,nome:'Rouminau',ceu:'#ffc9a3',chao:'#c98f6b',deco:'☕',itens:['🎵','🎶','🎵','🎶','🎵'],antes:['...mas o nome de usuário dele no Instagram não sai da sua cabeça: ROUMINAU.','Parece um meme cantando o refrão de Hold Me Now, do Creed, que ele homenageou. Pegue todas as notas. 🎧'],depois:['São 4 dias cantando "Rouminau" pra cá e pra lá.','No trabalho, a gerente: "Que negócio é esse de Rouminau?" Você: "é rock n roll".','Aí você chama o Rodrigo pela segunda vez no Instagram: entendeu o nome de usuário e achou muito engraçado!','A conversa engata: o campeonato que você disputou no fim de semana anterior e, claro, música.','Você conta quais músicas gostou do show que ele recomendou.']},
+{q:M,nome:'O violão',ceu:'#2e3566',chao:'#6b5b95',deco:'🌙',itens:['🎸'],antes:['Você conta como aprendeu a cantar e tocar.','Você conta que Apenas Uma Canção de Amor foi uma das primeiras músicas do Rosa de Saron que aprendeu a tocar.','Você se empolga e quer mostrar que sabe tocar. Pegue o violão!'],depois:['Você canta e toca 2 minutos da música e manda o áudio para ele.','Do outro lado, o Rodrigo vê a mensagem chegar...']},
+{q:R,nome:'Chora, aplaude ou paga?',ceu:'#2e3566',chao:'#6b5b95',deco:'🌙',itens:['🎧'],antes:['Agora você é o Rodrigo. Coloque o fone e ouça os 2 minutos da Mi cantando.','Que coisa linda. Você fica sem reação.'],quiz:['Encantado, você diz que não sabe se chora, bate palmas, diz algo bonito ou... o quê?',['Sai correndo','Manda um pix','Vai dormir'],1],depois:['Ela entra na brincadeira e manda o valor, R$ 900, e a chave pix.','A chave era o número do celular dela!','Na manhã seguinte, você salva o contato e a chama no WhatsApp.']},
+{q:M,nome:'Ligações todo dia',ceu:'#f7b7d2',chao:'#b57bb0',deco:'📞',itens:['💗','💗','💗','💗','💗','💗'],antes:['De volta à Mirella. No WhatsApp, vocês percebem que estão começando a gostar um do outro e têm muito em comum.','Não param mais de conversar. Com uns 7 ou 8 dias, o Rodrigo se declara.','"Tô começando a gostar de você." Você achou ele corajoso e quer que ele te conheça melhor.',
+' Na segunda semana, as ligações viram diárias: junte os corações.'],depois:['Com 15 dias, os dois já falavam em casar.','Com 27 dias: o primeiro "eu te amo".']},
+{q:R,nome:'27 de outubro: O DIA',ceu:'#8fd0ff',chao:'#9aa7b4',deco:'🛫',itens:['⏰','🧳','🎫','✈️'],antes:['Em setembro e outubro, vocês planejam o primeiro encontro: Rodrigo vai a Fortaleza.','Agora você é o Rodrigo. 27 de outubro, e você acordou antes do despertador. Pegue tudo e voe!'],depois:['Coração disparado. Destino: Fortaleza. Desta vez, não vai ficar só no olhar.']},
+{q:M,nome:'Fortaleza',ceu:'#ffb37a',chao:'#f2dc9b',deco:'🌴',itens:['🤵'],antes:['Agora você é a Mirella. Depois de meses de tela, ele está em Fortaleza. Corra para o abraço.'],depois:['Aquele príncipe forte que a pequena Mi pediu? Não é o Max Steel, mas veio. 😌','29 de outubro: namorados.']},
+{q:M,nome:'Não perturbe',ceu:'#2b1e4a',chao:'#7d4f6d',deco:'🚪',itens:['🍿','🎬','🍽️','🌙','☀️'],antes:['Airbnb, Fortaleza. Depois de tanta espera, finalmente a sós.','Na lista: maratonar Attack on Titan. Pegue o kit maratona. 👀'],depois:['Vocês assistiram até o fim: série terminada!','E entre um episódio e outro... digamos apenas que vocês namoraram MUITO. 🔥']},
+{q:R,nome:'Uma semana em Fortaleza',ceu:'#8fd8ff',chao:'#f2dc9b',deco:'🌴',itens:['🌊','🏛️','🛍️','🌳','🌅'],antes:['Nem só de Airbnb viveu essa semana. Hora de passear juntos pela cidade.'],depois:['Beira-Mar: caminhando de mãos dadas, com o mar do lado.','Museus: vocês dois, quadro por quadro.','Shopping: passeio sem pressa.','Parque do Cocó: muito verde e sombra.','Cidade 2000: mais um canto de Fortaleza para a memória.','Tudo de mãos dadas e com a melhor companhia.','2 de novembro: ele volta para Guarulhos. A distância volta, o namoro fica.','Próximo reencontro: fevereiro, com o Brasileiro de powerlifting em Campinas.','O plano: o Rodrigo se mudar para Fortaleza, provavelmente por volta da metade de 2027.','Lá, juntar dinheiro para tentar a mudança para a Irlanda. Os dois. ❤️']}];
+
+function botoes(l){$('op').innerHTML='';l.forEach(([s,f])=>{const b=document.createElement('button');b.textContent=s;b.onclick=f;$('op').append(b)})}
+let cena=null,ini=0,linha=null;
+function falas(l,fim){let i=0;(function prox(){cena=(n==0&&l===caps[0].depois&&i<l.length)?i:null;ini=t;linha=i<l.length?l[i]:null;if(i<l.length){$('txt').textContent=l[i++];botoes([['Continuar',prox]])}else{botoes([]);fim()}})()}
+function capitulo(){const k=caps[n];andando=false;p={x:320,y:560};alvo={...p};
+itens=k.itens.map((e,i)=>({e,x:k.itens.length==1?320:110+(i*263)%440,y:k.itens.length==1?300:270+(i*137)%260}));
+$('tit').textContent=(n+1)+'/'+caps.length+'  '+k.nome+'  ·  você é '+(k.q==M?'a Mi':'o Rodrigo');
+falas(k.antes,()=>{andando=true;$('txt').textContent='Toque no cenário para andar.'})}
+function concluir(){andando=false;const k=caps[n];
+const segue=()=>falas(k.depois,()=>{if(++n<caps.length)capitulo();else{n=caps.length-1;$('txt').textContent='Continua... Obrigado por jogar a nossa história, meu bem.';botoes([['Jogar de novo',()=>{n=0;capitulo()}]])}});
+if(!k.quiz)return segue();
+if(n==1){cena='story';linha=null;ini=t}const [perg,ops,certa]=k.quiz;if(n!=1){linha=perg;ini=t}$('txt').textContent=perg;
+botoes(ops.map((o,i)=>[o,()=>i==certa?segue():$('txt').textContent='Hmm, não foi assim. '+perg]))}
+
+function oval(x,y,rx,ry,cor){c.fillStyle=cor;c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill()}
+function emoji(e,x,y,s){c.fillStyle='#000';c.font=s+'px serif';c.textAlign='center';c.textBaseline='middle';c.fillText(e,x,y)}
+function boneco(x,y,q,passo){const ela=q==M,cab=ela?'#0e0c10':'#3b2a22';
+oval(x,y+4,38,10,'#0003');
+if(ela){oval(x,y-92,36,31,cab);c.fillStyle=cab;for(const k of [-1,1])for(const [a,b,d,e] of [[36,-96,41,-72],[34,-86,33,-65],[29,-80,22,-67]]){c.beginPath();c.moveTo(x+k*a,y+b);c.lineTo(x+k*d,y+e);c.lineTo(x+k*14,y-84);c.fill()}}
+c.fillStyle=ela?'#eab08c':'#35304a';const h=ela?0:9;c.fillRect(x-17,y-24-h,13,24+h+passo);c.fillRect(x+4,y-24-h,13,24+h-passo);y-=h;
+c.fillStyle=ela?'#17151c':'#111114';c.beginPath();if(ela){c.moveTo(x-17,y-60);c.lineTo(x+17,y-60);c.lineTo(x+14,y-40);c.lineTo(x+28,y-14);c.lineTo(x-28,y-14);c.lineTo(x-14,y-40)}else{c.moveTo(x-15,y-60);c.lineTo(x+15,y-60);c.quadraticCurveTo(x+33,y-58,x+31,y-43);c.lineTo(x+23,y-41);c.lineTo(x+17,y-20);c.lineTo(x-17,y-20);c.lineTo(x-23,y-41);c.lineTo(x-31,y-43);c.quadraticCurveTo(x-33,y-58,x-15,y-60)}c.fill();
+if(ela)for(const s of [-1,1])oval(x+s*21,y-40,5,13,'#eab08c');
+if(!ela)for(const s of [-1,1]){oval(x+s*27,y-34,5,10,'#eab08c');oval(x+s*28,y-23,4,6,'#eab08c')}
+
+oval(x,y-86,31,31,'#eab08c');
+if(ela){c.fillStyle=cab;c.beginPath();c.arc(x,y-86,34,3.14,6.28);c.lineTo(x+33,y-84);c.quadraticCurveTo(x+29,y-104,x+13,y-108);c.quadraticCurveTo(x-6,y-97,x-33,y-78);c.closePath();c.fill()}
+if(!ela){rodrigo(x,y);return}oval(x-11,y-83,4,5,'#222');oval(x+11,y-83,4,5,'#222');oval(x-19,y-73,6,4,'#e8708088');oval(x+19,y-73,6,4,'#e8708088');
+if(ela)make(x,y-83,11);c.strokeStyle='#833';c.lineWidth=3;c.beginPath();c.arc(x,y-74,7,.3,2.8);c.stroke()}
+function make(x,y,d){c.strokeStyle='#000';c.lineWidth=2;c.lineCap='round';for(const s of [-1,1]){c.beginPath();c.moveTo(x+s*(d-4),y-3);c.quadraticCurveTo(x+s*d,y-7,x+s*(d+4),y-3);c.lineTo(x+s*(d+7),y-6);c.stroke()}
+c.lineWidth=1.5;for(const s of [-1,1]){c.beginPath();c.moveTo(x+s*d-4,y-10);c.lineTo(x+s*d+4,y-10);c.stroke()}oval(x+d+3,y-12,1.3,1.3,'#e8eef5');oval(x+d+3,y-8,1.3,1.3,'#e8eef5')}
+function franja(x,y,r){c.fillStyle='#0e0c10';c.beginPath();c.moveTo(x-r-2,y+4);c.arc(x,y,r+2,3.14,6.28);c.lineTo(x+r+2,y+4);
+c.quadraticCurveTo(x+r-6,y-12,x,y-r+11);c.quadraticCurveTo(x-r+6,y-12,x-r-2,y+4);c.fill()}
+function atleta(x,y,sem){const q=(cor,a,b,w,h,r=4)=>{c.fillStyle=cor;c.beginPath();c.roundRect(x+a,y+b,w,h,r);c.fill()};
+oval(x,y+4,70,11,'#0003');oval(x,y-92,37,45,'#0e0c10');oval(x-25,y-68,14,28,'#0e0c10');oval(x+25,y-68,14,28,'#0e0c10');
+for(const s of [-1,1]){q('#eab08c',s*12-8,-42,16,24);q('#18161c',s*13-8,-26,16,28);q('#eab08c',s*27-5,-62,10,30)}
+q('#18161c',-24,-72,48,42,12);q('#d5262f',-22,-72,8,40);q('#d5262f',14,-72,8,40);q('#5a4638',-23,-48,46,11);
+oval(x,y-101,28,29,'#eab08c');franja(x,y-101,29);
+oval(x-10,y-99,4,5,'#222');oval(x+10,y-99,4,5,'#222');q('#b8354a',-7,-87,14,4);make(x,y-99,10);
+if(sem)return;q('#b9bcc4',-68,-35,136,6);for(const s of [-1,1]){q('#c92c2c',s*56-7,-57,14,50);q('#2f6b45',s*68-4,-48,8,32)}}
+function rodrigo(x,y){const h='#1c181b';
+c.fillStyle=h;c.beginPath();c.arc(x,y-90,34,3.14,6.28);c.lineTo(x+33,y-80);c.quadraticCurveTo(x+29,y-99,x+17,y-108);c.quadraticCurveTo(x+9,y-92,x-9,y-94);c.quadraticCurveTo(x-2,y-98,x,y-102);c.quadraticCurveTo(x-14,y-93,x-27,y-90);c.quadraticCurveTo(x-30,y-86,x-33,y-78);c.closePath();c.fill();
+c.strokeStyle='#8d8890';c.lineWidth=1.3;for(const a of [-16,0,15]){c.beginPath();c.moveTo(x+a+8,y-118);c.quadraticCurveTo(x+a,y-114,x+a-5,y-105);c.stroke()}
+oval(x,y-56,8,5,h);oval(x,y-65,6,2.5,'#c4716b');
+c.lineCap='round';c.strokeStyle=h;c.lineWidth=4;for(const k of [-1,1]){c.beginPath();c.moveTo(x,y-71);c.quadraticCurveTo(x+k*9,y-73,x+k*10,y-67);c.stroke()}
+if(oculos){c.fillStyle='#14161a';for(const a of [-23,4]){c.beginPath();c.roundRect(x+a,y-91,19,14,5);c.fill()}c.fillRect(x-30,y-91,60,3)}
+else{oval(x-11,y-84,4,4.5,'#222');oval(x+11,y-84,4,4.5,'#222');c.strokeStyle=h;c.lineWidth=2.5;for(const k of [-1,1]){c.beginPath();c.moveTo(x+k*6,y-92);c.lineTo(x+k*17,y-93);c.stroke()}}}
+function blumenau(){
+const pol=(cor,pts)=>{c.fillStyle=cor;c.beginPath();pts.forEach((p,i)=>c[i?'lineTo':'moveTo'](p[0],p[1]));c.closePath();c.fill()};
+oval(80,215,190,100,'#3f6b4f');oval(330,225,210,75,'#4f7f57');oval(580,210,190,115,'#35604a');
+const casa=(x,w,h,telhado)=>{const y=240-h;c.fillStyle='#f4ead5';c.fillRect(x,y,w,h);
+c.strokeStyle='#5a3520';c.lineWidth=4;c.strokeRect(x,y,w,h);c.beginPath();c.moveTo(x,y+h/2);c.lineTo(x+w,y+h/2);
+for(let i=0;i<3;i++){const a=x+i*w/3;c.moveTo(a,y);c.lineTo(a,y+h);c.moveTo(a,y+h/2);c.lineTo(a+w/3,y+h)}c.stroke();
+pol(telhado,[[x-9,y],[x+w/2,y-w*.6],[x+w+9,y]]);
+c.fillStyle='#4d7fa3';for(const a of [.18,.62])c.fillRect(x+w*a,y+9,w*.2,h/2-17);
+c.fillStyle='#d6456a';for(const a of [.15,.59])c.fillRect(x+w*a,y+h/2-8,w*.26,6)};
+c.fillStyle='#e9edf2';c.fillRect(228,148,184,92);oval(320,148,102,46,'#56708c');c.fillStyle='#e9edf2';c.fillRect(228,148,184,30);
+c.fillStyle='#1f3550';c.fillRect(248,150,144,28);c.fillStyle='#fff';c.font="700 22px 'Baloo 2',sans-serif";c.textAlign='center';c.textBaseline='middle';c.fillText('GINÁSIO',320,165);
+c.fillStyle='#7fb2d6';for(let i=0;i<6;i++)c.fillRect(238+i*29,186,19,14);c.fillStyle='#31465e';c.fillRect(290,208,60,32);c.fillStyle='#e9edf2';c.fillRect(319,208,2,32);
+casa(18,96,72,'#9c3d2e');casa(132,78,96,'#7a3226');casa(432,90,104,'#9c3d2e');casa(540,82,70,'#7a3226');
+c.font="700 30px 'Baloo 2',sans-serif";c.textAlign='center';c.textBaseline='middle';
+c.fillStyle='#1f3550';c.fillText('Blumenau · SC',320,60)}
+const FORT=['Fortaleza','Não perturbe','Uma semana em Fortaleza'];let par={x:400,y:560};
+function ret(cor,x,y,w,h){c.fillStyle=cor;c.fillRect(x,y,w,h)}
+function tri(cor,a,b,d){c.fillStyle=cor;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.lineTo(...d);c.fill()}
+function coqueiro(x,y){c.strokeStyle='#8a5a32';c.lineWidth=9;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+14,y-50,x+4,y-100);c.stroke();
+c.strokeStyle='#2f8a4a';c.lineWidth=8;for(const [a,b] of [[-45,12],[-32,-18],[0,-28],[34,-16],[46,14]]){c.beginPath();c.moveTo(x+4,y-100);c.quadraticCurveTo(x+4+a/2,y-116+b/2,x+4+a,y-100+b);c.stroke()}
+oval(x,y-96,6,6,'#6b4a1f');oval(x+10,y-95,6,6,'#6b4a1f')}
+function orla(){oval(560,70,32,32,'#ffd45c');
+[[10,70,'#f1f1ee'],[62,105,'#d9a98c'],[118,85,'#b9cbe0'],[172,125,'#f4e3c1'],[232,72,'#e8e8f0'],[470,95,'#c7ddd2'],[530,60,'#f1d0c4']].forEach(([x,h,cor])=>{ret(cor,x,188-h,44,h);for(let y=196-h;y<180;y+=16){ret('#4a6c8f',x+8,y,9,8);ret('#4a6c8f',x+26,y,9,8)}});
+ret('#1d9bb5',0,188,640,56);for(let i=0;i<640;i+=55){ret('#ffffff77',i+(t%18),203,22,3);ret('#ffffff55',i+25-(t%18),226,18,3)}
+for(const [x,y] of [[320,212],[420,196]]){const b=Math.sin(t/8+x)*3;tri('#fff',[x,y-52+b],[x,y+b],[x+30,y-4+b]);ret('#6b4527',x-22,y+b,56,7)}
+ret('#9a9a9a',560,196,80,12);ret('#fff',608,150,18,46);ret('#d33',608,162,18,10);tri('#d33',[604,150],[617,134],[630,150]);
+ret('#f2dc9b',0,241,640,14);coqueiro(34,262);coqueiro(462,268);
+[['#d94b4b',96],['#2f7fc1',520]].forEach(([cor,x])=>{ret('#777',x,246,3,32);tri(cor,[x-28,250],[x+1,230],[x+30,250])})}
+function quarto(){ret('#8c6f9e',0,0,640,250);ret('#f4ead5',44,54,190,136);c.save();c.beginPath();c.rect(52,62,174,120);c.clip();ret('#25305e',52,62,174,120);oval(196,84,13,13,'#fff3b0');
+for(const [x,h] of [[58,54],[94,78],[132,44],[170,66]]){ret('#14182f',x,160-h,30,h);for(let y=168-h;y<155;y+=13)ret('#ffd45c',x+8,y,6,6)}ret('#1d6f8f',52,160,174,24);c.restore();ret('#f4ead5',136,62,6,120);
+ret('#141419',372,72,210,122);ret('#3d6d8f',382,82,190,102);tri('#fff',[462,114],[462,152],[496,133]);ret('#5a3d2e',350,206,250,34);
+c.fillStyle='#fff';c.font="700 24px 'Baloo 2',sans-serif";c.textAlign='center';c.fillText('Attack on Titan',477,52)}
+function casal(y,e){c.save();c.translate(320,y);c.scale(e,e);boneco(-36,0,M,0);boneco(36,0,R,0);c.strokeStyle='#eab08c';c.lineWidth=8;c.lineCap='round';c.beginPath();c.moveTo(-14,-30);c.lineTo(10,-30);c.stroke();c.restore();coracoes(320,y-135*e)}
+function placa(s){cx('#ffffffee',120,24,400,60,18);txtc(s,320,54,32)}
+function museu(){cx('#e9dfcf',0,0,640,440);cx('#a47c55',0,440,640,200);
+[[40,'#2f6f9f'],[250,'#c9583a'],[460,'#4f8a5b']].forEach(([x,k],i)=>{cx('#8a6425',x,130,140,170,6);cx(k,x+12,142,116,146);oval(x+40+i*20,180,20,20,'#ffd45c');tri('#1f3550',[x+12,288],[x+70,215],[x+128,288])});
+cx('#b0283a',60,340,520,8);for(const x of [60,320,572])cx('#c9a227',x,340,10,60,3);placa('Museu')}
+function shopping(){cx('#f3e9f7',0,0,640,640);for(const y of [110,270]){cx('#c9b8d6',0,y+130,640,14);[['LOJA','#e0447c'],['CAFÉ','#8a5a32'],['CINEMA','#2f5fa8'],['LIVROS','#2f8a6a']].forEach(([n,k],i)=>{const x=20+i*155;cx(k,x,y,135,34,8);txtc(n,x+67,y+18,20,'#fff');cx('#bfe3f5',x,y+40,135,90);cx('#ffffffaa',x+20,y+40,14,90)})}cx('#d9d2df',0,424,640,216);placa('Shopping')}
+function coco(){cx('#bfe8ff',0,0,640,300);cx('#3f8f4f',0,230,640,410);for(let i=0;i<14;i++){const x=i*50,y=215+(i%3)*14;cx('#6b4a2a',x-5,y,10,60);oval(x,y,42,48,i%2?'#2f7a3f':'#4a9a52')}
+cx('#3d8fa8',0,310,640,60);for(let i=0;i<8;i++)cx('#ffffff66',i*85+(t%30),335,30,4);cx('#c9a46a',0,430,640,210);emoji('🦋',90+Math.sin(t/8)*40,190+Math.cos(t/5)*20,40);emoji('🐦',500,120+Math.sin(t/6)*12,40);placa('Parque do Cocó')}
+function cidade(){cx('#ffd9a8',0,0,640,320);[['#e46d5a',20],['#f2c14e',175],['#5aa9c9',330],['#7fbf7f',485]].forEach(([k,x])=>{cx(k,x,220,135,130);tri('#8a3b2a',[x-8,220],[x+68,160],[x+143,220]);cx('#5a3d2e',x+52,290,32,60);cx('#fff3d0',x+12,250,30,30);cx('#fff3d0',x+94,250,30,30)});
+cx('#c9b79c',0,350,640,290);for(const x of [150,490])coqueiro(x,390);placa('Cidade 2000')}
+function aeroporto(){cx('#dfe7ef',0,0,640,250);cx('#8fd0ff',30,60,580,150,10);for(let x=146;x<600;x+=116)cx('#dfe7ef',x,60,8,150);emoji('✈️',80+(t*4)%480,110,56);cx('#b9c2cc',0,250,640,390);for(let x=0;x<640;x+=80)cx('#c9d1da',x,250,3,390);
+cx('#1f3550',110,8,420,46,10);txtc('Aeroporto de Fortaleza · Desembarque',320,32,23,'#fff')}
+function zap(){cx('#0b3d36',0,0,640,640);cx('#111',110,40,420,560,44);cx('#efe7dd',126,70,388,500,24);cx('#075e54',126,70,388,56,24);txtc('WhatsApp · Rodrigo',320,100,24,'#fff');
+['🎵 Música','🎸 Violão','🏋️ Powerlifting','💬 Muito em comum'].forEach((m,i)=>{if(t-ini<i*12)return;const x=i%2?214:140,y=160+i*80;cx(i%2?'#dcf8c6':'#fff',x,y,286,58,16);txtc(m,x+143,y+30,25)})}
+function declara(){cx('#f7c6d9',0,0,640,640);cx('#b57bb0',0,470,640,170);placa('Uns 7 ou 8 dias depois...');grande(ele,190,540,1.8);grande((a,b)=>boneco(a,b,M,0),470,540,1.8);
+const x=250+Math.min(150,(t-ini)*3);emoji('💌',x,330+Math.sin(t/4)*8,70);coracoes(320,290)}
+let oculos=true;
+const IG='Instagram',ZP='WhatsApp';
+const TELAS=[
+['O dia inteiro',IG,[['🎵 Rosa de Saron','d'],['🎤 Guilherme de Sá','e'],['🎧 Música em geral','d'],['o dia inteiro…','c']]],
+['Ele recomenda',IG,[['▶️ Indicação de show','e'],['Vou assistir!','d']]],
+['A conversa para',IG,[['Última mensagem','c'],['1 dia… 2 dias…','c'],['3 dias… 4 dias…','c']]],
+['Aí você chama',IG,[['4 dias depois','c'],['Entendi seu @ ROUMINAU 😂','d'],['o meme do refrão!','d']]],
+['A conversa engata',IG,[['🏋️‍♀️ O campeonato do fim de semana','d'],['🎵 E mais música','e']]],
+['Você conta quais',IG,[['🎶 As músicas do show que gostei','d'],['❤️','e']]],
+['Você conta como',IG,[['🎤 Como aprendi a cantar','d'],['🎸 e a tocar','d']]],
+['Você conta que',IG,[['🎸 Apenas Uma Canção de Amor','d'],['uma das primeiras que aprendi','d'],['Rosa de Saron ❤️','e']]],
+['Você se empolga',IG,[['Quer ouvir eu tocar? 🎸','d'],['gravando…','c']]],
+['Você canta e toca',IG,[['▶️ ılıılıılı 2:00 🎸','d'],['Enviado','c']]],
+['Do outro lado',IG,[['🔔 Nova mensagem da Mi','c'],['▶️ ılıılıılı 2:00 🎸','d']]],
+['Agora você é o Rodrigo. Coloque',IG,[['▶️ ılıılıılı 2:00 🎸','d'],['🎧 ouvindo…','c']]],
+['Que coisa linda',IG,[['▶️ ılıılıılı 2:00 🎸','d'],['😳😍','e']]],
+['Encantado',IG,[['▶️ Música da Mi · 2:00','d'],['Não sei se choro, se bato palmas,','e'],['se digo algo bonito ou se…','e']]],
+['Ela entra',IG,[['…se te mando um pix','e'],['R$ 900 💸','d'],['Chave Pix: (celular) •••••','d']]],
+['A chave era',IG,[['Chave Pix: (celular) •••••','d'],['📞 É o número dela!','c']]],
+['Na manhã seguinte','Contatos',[['👤 Novo contato','c'],['Nome: Mirella 💗','c'],['Contato salvo ✓','c'],['Abrindo o WhatsApp…','c']]],
+['De volta à Mirella',ZP,[['🎵 Música','e'],['🎸 Violão','d'],['🏋️ Powerlifting','e'],['Muito em comum 💬','d']]],
+['Não param mais',ZP,[['conversa o dia todo…','c'],['7 ou 8 dias depois','c'],['💌 Rodrigo está digitando…','e']]],
+['Na segunda semana','Ligação',[['📞 Rodrigo','c'],['todos os dias','c'],['🔴      🟢','c']]],
+['Com 15 dias',ZP,[['Eu casaria com você 💍','e'],['Eu também casaria 💍','d']]],
+['Com 27 dias',ZP,[['Eu te amo ❤️','e'],['Eu te amo ❤️','d']]],
+['Em setembro',ZP,[['📅 Primeiro encontro','d'],['✈️ Guarulhos → Fortaleza','e'],['27/10 a 02/11 ✓','e']]]];
+function tel(app,its){const zp=app==ZP;cx(zp?'#0b3d36':'#3b2f4f',0,0,640,640);cx('#111',100,30,440,580,44);cx(zp?'#efe7dd':'#f6f3fb',116,60,408,520,24);cx(zp?'#075e54':'#fff',116,60,408,60,24);txtc(zp?'WhatsApp':app,320,92,28,zp?'#fff':'#1f2430');
+its.forEach(([m,l],i)=>{if(t-ini<i*18)return;const y=145+i*92;c.font="700 22px 'Baloo 2',sans-serif";const w=Math.min(380,c.measureText(m).width+36),x=l=='d'?510-w:l=='e'?130:320-w/2;cx(l=='d'?(zp?'#dcf8c6':'#7b4fd6'):l=='e'?'#fff':'#00000014',x,y,w,62,18);txtc(m,x+w/2,y+32,w>370?20:22,l=='d'&&!zp?'#fff':'#1f2430')})}
+function zap2(){cx('#0b3d36',0,0,640,640);cx('#111',110,40,420,560,44);cx('#efe7dd',126,70,388,500,24);cx('#075e54',126,70,388,56,24);txtc('WhatsApp · Rodrigo',320,100,24,'#fff');
+[[['Tô começando a','gostar de você.'],0],[['Achei você corajoso.'],1],[['Quero que você me','conheça melhor. 🥰'],1]].forEach(([m,dela],i)=>{if(t-ini<i*28)return;const x=dela?214:140,y=150+i*105;cx(dela?'#dcf8c6':'#fff',x,y,286,86,16);m.forEach((v,j)=>txtc(v,x+143,y+43+(j-(m.length-1)/2)*30,24))})}
+function despedida(){aeroporto();cx('#1f3550',110,8,420,46,10);txtc('Embarque · 2 de novembro',320,32,25,'#fff');const d=t-ini;
+if(d<40){casal(590,1.6);return}const k=Math.min(150,(d-40)*3);grande((a,b)=>boneco(a,b,M,0),250,590,1.6);grande(ele,390+k,590,1.6);emoji('🧳',470+k,545,60);emoji('🥺',250,330,56);emoji('💗',320,380-(t*2)%60,44)}
+function balao(){for(const [a,b,r] of [[130,190,80],[240,140,105],[390,140,110],[500,200,85],[220,250,100],[420,250,100],[320,210,130]])oval(a,b,r,r*.75,'#fff');oval(285,370,22,16,'#fff');oval(270,405,12,9,'#fff')}
+function mudanca(){cx('#d8cbe8',0,0,640,640);cx('#8d7b6b',0,520,640,120);balao();
+cx('#8fd8ff',130,110,380,190,20);cx('#1d9bb5',130,215,380,40);cx('#f2dc9b',130,250,380,50,14);[[150,70],[190,100],[232,60],[440,85]].forEach(([x,h])=>cx('#f4e3c1',x,215-h,34,h));grande((a,b)=>coqueiro(a,b),475,285,.9);
+grande((a,b)=>boneco(a,b,M,0),290,292,.8);grande(ele,350,292,.8);coracoes(320,190);txtc('Fortaleza',320,130,30,'#14324a');
+grande(ele,200,600,1.6);emoji('📦',320,580,70);emoji('📦',385,585,56);emoji('🧳',460,578,64);txtc('Guarulhos',520,480,28,'#fff')}
+function sonho(){cx('#3b3566',0,0,640,640);cx('#6b5b95',0,520,640,120);irlanda();emoji('✨',70,330,44);emoji('✨',570,360,44);casal(590,1.6);emoji('🐷',520,560,60);emoji('🪙',520,500+(t*3)%40,32)}
+function acordar(){cx('#2b3560',0,0,640,640);cx('#5a3d2e',0,500,640,140);
+cx('#6b4527',40,380,46,170,10);cx('#f4f1ea',80,440,400,80,16);cx('#fff',95,405,110,55,22);
+grande((a,b)=>boneco(a,b,R,0),165,515,1.15);cx('#3567d6',80,455,400,70,18);cx('#6b4527',470,420,30,130,8);
+const v=Math.sin(t*2)*7;cx('#6b4527',505,470,110,80,8);emoji('⏰',560+v,430,80);txtc('TRIIIM!',560-v,350,32,'#ffd45c');
+for(const [a,b,r] of [[260,110,75],[360,80,90],[470,115,80],[320,160,85],[420,165,80]])oval(a,b,r,r*.75,'#fff');oval(250,250,20,14,'#fff');oval(215,295,11,8,'#fff');
+cx('#1f3550',275,75,180,34,8);txtc('Aeroporto',365,93,24,'#fff');emoji('✈️',300+(t*3)%140,140,48);grande(ele,330,225,.75);emoji('🧳',385,200,38);emoji('💗',435,205-(t%30),30)}
+function quadro(l){if(l.startsWith('Agora você é o Rodrigo. 27')){const o=oculos;oculos=false;acordar();oculos=o;return true}const antes=oculos;if(/^(Museus|Shopping|Parque|Cidade|2 de novembro|O plano|Lá, juntar)/.test(l))oculos=false;if(l.startsWith('"Tô começando')){zap2();return true}const f=[['2 de novembro',despedida],['O plano:',mudanca],['Lá, juntar',sonho]].find(a=>l.startsWith(a[0]));if(f){f[1]();return true}const q=[['De volta à Mirella',zap],['Não param mais',declara],['Museus:',museu],['Shopping:',shopping],['Parque do Cocó:',coco],['Cidade 2000:',cidade]].find(a=>l.startsWith(a[0]));if(!q)return false;q[1]();
+if(q[1]!==zap&&q[1]!==declara)casal(590,1.5);return true}
+function fortaleza(nome){if(nome=='Não perturbe')return quarto();if(nome=='Fortaleza')return aeroporto();orla();c.fillStyle='#14324a';c.font="700 30px 'Baloo 2',sans-serif";c.textAlign='center';c.textBaseline='middle';c.fillText('Fortaleza · CE',320,34)}
+function txtc(s,x,y,tam,cor){c.fillStyle=cor||'#1f2430';c.font='700 '+tam+"px 'Baloo 2',sans-serif";c.textAlign='center';c.textBaseline='middle';c.fillText(s,x,y)}
+function cx(cor,x,y,w,h,r){c.fillStyle=cor;c.beginPath();c.roundRect(x,y,w,h,r||0);c.fill()}
+function grande(fn,x,y,e){c.save();c.translate(x,y);c.scale(e,e);fn(0,0);c.restore()}
+const ele=(x,y)=>boneco(x,y,R,0),ela=(x,y)=>atleta(x,y,true);
+function avatar(x,y,r){c.save();c.beginPath();c.arc(x,y,r,0,7);c.clip();cx('#f3c9d8',x-r,y-r,2*r,2*r);grande(ela,x,y+101*r/50,r/50);c.restore()}
+function olhar(x1,x2,y){c.strokeStyle='#e2366f';c.lineWidth=5;c.setLineDash([10,12]);c.lineDashOffset=-t*3;c.beginPath();c.moveTo(x1,y);c.lineTo(x2,y);c.stroke();c.setLineDash([])}
+function celular(tipo,d){cx('#3b2f4f',0,0,640,640);cx('#111',150,40,340,560,44);cx('#fff',166,70,308,500,24);
+txtc('Instagram',320,110,32);
+if(tipo=='busca'){const nome='Mirella Marques';cx('#eceef2',190,150,260,48,14);txtc('🔍 '+nome.slice(0,Math.floor(d/2))+(t%10<5?'|':''),320,175,24);
+if(d>36){avatar(226,252,30);txtc(nome,350,252,24)}return}
+avatar(320,220,62);txtc('Mirella Marques',320,310,30);txtc('Powerlifting 🏋️‍♀️',320,345,20,'#667');
+const seg=d>30;cx(seg?'#e4e6ea':'#2f7fe0',220,375,200,54,14);txtc(seg?'Seguindo ✓':'Seguir',320,402,26,seg?'#1f2430':'#fff');
+if(!seg)txtc('👆',350,440+Math.sin(t/3)*10,50);
+if(tipo=='volta'&&d>20){const y=Math.max(500,620-(d-40)*12);cx('#1f2430',180,y-34,280,68,18);avatar(216,y,24);txtc('seguiu você de volta',352,y,20,'#fff')}}
+function desenhaCena(i){const d=t-ini;
+if(i==1)return celular('busca',d);if(i==2)return celular('perfil',d);if(i==3)return celular('volta',d+40);
+cx(i>5?'#2b2540':'#cfd8e6',0,0,640,640);cx('#8d7b6b',0,470,640,170);
+if(i==0){cx('#14182f',130,50,380,190,16);txtc('TELÃO',320,80,22,'#8fa');txtc('MIRELLA',320,135,54,t%12<8?'#ffd45c':'#fff');txtc('MARQUES',320,195,54,t%12<8?'#ffd45c':'#fff');
+grande(ele,320,590,1.7);txtc('👀',450,350+Math.sin(t/4)*8,64);return}
+if(i==4||i==5){grande(ele,140,540,1.8);grande(ela,500,540,1.5);txtc('👀',150,270,56);
+if(i==4)txtc('...',320,250,60);else{olhar(215,425,365);txtc('👀',490,270,56);txtc(t%16<8?'💗':'✨',320,300,64)}return}
+const afasta=Math.min(110,d*3);grande(ele,200-afasta,540,1.5);grande(ela,440+afasta,540,1.2);
+txtc('✈️ Guarulhos',170,110,32,'#fff');txtc('Ceará ✈️',480,110,32,'#fff')}
+function story(){const d=t-ini;cx('#3b2f4f',0,0,640,640);cx('#111',150,40,340,560,44);
+if(d<22){cx('#9fd4f5',150,40,340,560,44);grande((a,b)=>boneco(a,b,M,0),320,520,2.8);emoji('📱',405,430-Math.min(60,d*4),90);return}
+if(d<50){cx('#fff',166,70,308,500,24);txtc('Instagram',320,110,32);c.strokeStyle='#e2366f';c.lineWidth=7;c.beginPath();c.arc(240,200,46,0,7);c.stroke();
+c.save();c.beginPath();c.arc(240,200,40,0,7);c.clip();cx('#cfd8e6',200,160,80,80);grande(ele,240,285,1);c.restore();txtc('ROUMINAU',240,268,22);if(d>32)txtc('👆',270,230+Math.sin(t/2)*8,54);return}
+cx('#121212',166,70,308,500,24);txtc('ROUMINAU · story',320,105,22,'#fff');txtc('Spotify · Buscas recentes',320,165,24,'#1ed760');
+cx('#2a2a2a',190,200,260,54,12);txtc('🔍 Rosa de Saron',320,227,26,'#fff');cx('#2a2a2a',190,268,260,90,12);txtc('▶ Rosa de Saron',320,298,26,'#fff');
+for(let i=0;i<12;i++){const h=8+Math.abs(Math.sin(t/3+i))*26;cx('#1ed760',235+i*15,345-h,8,h,3)}
+cx('#2a2a2a',190,500,260,48,24);txtc('Reagir… 🔥 😍 👏',320,525,22,'#bbb')}
+function conversa(dois){cx('#3b2f4f',0,0,640,640);cx('#111',110,40,420,560,44);cx('#f4f0fa',126,70,388,500,24);txtc('ROUMINAU',320,108,26);
+cx('#7b4fd6',200,150,296,90,22);txtc('Esse álbum do Rosa',348,180,26,'#fff');txtc('é incrível',348,212,26,'#fff');
+if(!dois)return;if(t-ini<20){txtc('•••',190,280,40);return}
+cx('#fff',144,265,330,170,22);['Sim. Na era pós-','Guilherme de Sá,','para mim, esse ainda','é o melhor.'].forEach((x,i)=>txtc(x,309,296+i*36,26))}
+function coracoes(x,y,fogo){for(let i=0;i<6;i++){const sobe=(t*3+i*22)%130;emoji(fogo&&i%2?'🔥':'💗',x+Math.sin((t+i*25)/7)*45,y-sobe,34-sobe/10)}}
+function irlanda(){for(const [a,b,r] of [[140,140,70],[230,105,85],[350,100,90],[460,125,80],[300,170,100],[200,175,75],[420,175,80]])oval(a,b,r,r*.8,'#fff');
+oval(320,266,16,11,'#fff');oval(300,215,190,38,'#4ea45f');
+cx('#169b62',395,80,26,48);cx('#fff',421,80,26,48);cx('#ff883e',447,80,26,48);
+txtc('Irlanda 🍀',245,85,34,'#14583a');const x=170+(t*3)%170;grande(ele,x,225,.75);grande((a,b)=>boneco(a,b,M,0),x+52,225,.75);txtc('🧳',x+95,205,36);txtc('✈️',140+(t*5)%360,135,40)}
+function desenha(){t++;oculos=n==0||caps[n].nome=='Fortaleza'||caps[n].nome=='Uma semana em Fortaleza';const tl=linha&&TELAS.find(a=>linha.startsWith(a[0]));if(tl)return tel(tl[1],tl[2]);if(linha&&quadro(linha))return;if(linha&&linha.startsWith('Você reage')){const i0=ini;ini=-999;story();ini=i0;emoji('😍',320,430+Math.sin(t/3)*14,110);return}if(cena=='story'){if(linha&&linha.startsWith('Você: "Esse'))return conversa(false);if(linha&&linha.startsWith('Rodrigo: "Sim'))return conversa(true);if(!linha)return story();}
+else if(cena!=null)return desenhaCena(cena);
+if(linha&&linha.startsWith('Você: "Esse'))return conversa(false);if(linha&&linha.startsWith('Rodrigo: "Sim'))return conversa(true);const k=caps[n];
+const g=c.createLinearGradient(0,0,0,240);g.addColorStop(0,k.ceu);g.addColorStop(1,'#fff3e6');c.fillStyle=g;c.fillRect(0,0,640,640);
+oval(120,260,260,90,k.chao);oval(520,270,280,110,k.chao);c.fillStyle=k.chao;c.fillRect(0,240,640,400);
+for(let i=0;i<40;i++)oval((i*173)%640,280+(i*97)%350,14,5,'#ffffff2a');
+for(let i=0;i<14;i++)oval((i*211)%640,30+(i*59)%150,3,3,'#ffffffaa');
+const fort=FORT.includes(k.nome);if(n==0)blumenau();else if(fort)fortaleza(k.nome);else emoji(k.deco,520,170,110);
+if(andando){const dx=alvo.x-p.x,dy=alvo.y-p.y,d=Math.hypot(dx,dy),v=Math.min(9,d);if(d>1){p.x+=dx/d*v;p.y+=dy/d*v}
+itens=itens.filter(i=>Math.hypot(i.x-p.x,i.y-(p.y-45))>55);
+if(!itens.length)concluir()}
+itens.forEach((i,j)=>{const s=Math.sin(t/6+j)*7;if(i.e=='🤵')boneco(i.x,i.y+50,R,0);else if(i.e=='🏋️‍♀️')atleta(i.x,i.y+40);else{oval(i.x,i.y+36,26,7,'#0002');emoji(i.e,i.x,i.y+s,58)}});
+const passo=andando&&Math.hypot(alvo.x-p.x,alvo.y-p.y)>2?Math.sin(t)*6:0;
+const junto=fort&&(k.nome!='Fortaleza'||!itens.length);
+if(junto){par={x:p.x+(p.x>500?-72:72),y:p.y};boneco(par.x,par.y,k.q==M?R:M,passo)}
+boneco(p.x,p.y,k.q,passo);
+if(junto){const e=Math.min(p.x,par.x),d=Math.max(p.x,par.x);c.strokeStyle='#eab08c';c.lineWidth=8;c.lineCap='round';c.beginPath();c.moveTo(e+24,p.y-30);c.lineTo(d-25,p.y-30);c.stroke();oval((e+d)/2,p.y-30,7,7,'#eab08c');
+coracoes((e+d)/2,p.y-135,!!linha&&linha.includes('MUITO'))}
+}
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();alvo={x:(e.clientX-r.left)*640/r.width,y:Math.max(250,(e.clientY-r.top)*640/r.height+40)}});
+addEventListener('keydown',e=>{const d={ArrowUp:[0,-60],ArrowDown:[0,60],ArrowLeft:[-60,0],ArrowRight:[60,0]}[e.key];if(d){e.preventDefault();alvo={x:Math.max(30,Math.min(610,p.x+d[0])),y:Math.max(250,Math.min(620,p.y+d[1]))}}});
+capitulo();setInterval(desenha,40);
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+</script></body></html>

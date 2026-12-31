@@ -1,0 +1,25 @@
+NOSSA HISTÓRIA, versão instalável para iPhone
+
+O que há nesta pasta
+- index.html: o jogo original, preparado para instalação como PWA.
+- manifest.webmanifest: nome, ícones e aparência do app.
+- sw.js: cache dos arquivos para permitir abrir o jogo offline depois da primeira visita.
+- icon-192.png e icon-512.png: ícones do app.
+
+PUBLICAÇÃO GRATUITA PELO GITHUB PAGES
+1. Crie uma conta gratuita em https://github.com, caso ainda não tenha.
+2. Crie um repositório público novo. Sugestão de nome: nossa-historia.
+3. Envie para a raiz do repositório os cinco arquivos desta pasta (não envie o ZIP).
+4. No repositório, abra Settings > Pages.
+5. Em Build and deployment, escolha Deploy from a branch.
+6. Selecione a branch main e a pasta /(root), depois clique Save.
+7. Aguarde a publicação. O GitHub mostrará um endereço parecido com https://SEU-USUARIO.github.io/nossa-historia/.
+8. Abra esse endereço no Safari do iPhone.
+9. Toque no botão Compartilhar do Safari, escolha Adicionar à Tela de Início e confirme.
+
+IMPORTANTE
+- O site precisa ser publicado em HTTPS para o modo instalável e o service worker funcionarem.
+- O jogo pode ser jogado pelo link normalmente, sem instalação.
+- Para o primeiro carregamento, é necessária internet. Depois que abrir uma vez e o cache terminar, os arquivos principais ficam disponíveis offline.
+- A fonte Baloo 2 é carregada do Google Fonts quando há internet; sem conexão, o jogo usa uma fonte de substituição.
+- Não é necessário pagar Apple Developer nem publicar na App Store.
